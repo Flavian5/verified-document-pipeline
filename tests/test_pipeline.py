@@ -88,3 +88,11 @@ def test_report_contains_publish_and_reject_language(documents, retriever):
     assert "# Verified Document Review" in report
     assert "Publishable" in report
     assert "A claim is publishable only when its quote is found verbatim" in report
+
+
+def test_cli_demo_writes_a_rejected_row(tmp_path):
+    from verified_pipeline.cli import run
+
+    assert run(CORPUS, tmp_path, negative_control=True) == (5, 4, 1)
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "| no | reject |" in report
