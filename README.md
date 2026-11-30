@@ -17,6 +17,40 @@ This is a clean-room public demo derived from the ideas in an internal
 “Pipeline C” spike. The corpus is synthetic; no client, employer, or patient
 data is included.
 
+![The local review screen showing four publishable findings and one rejected quote](docs/screenshots/verified-document-review.png)
+
+*The local review screen after a run. The green rows passed the mechanical
+quote check; the red row is the deliberate false quote and stays visible.*
+
+## What you're looking at
+
+The screen has three jobs:
+
+- the **target** panel shows the memo being reviewed and the values it claims;
+- the **findings** list shows each proposed change, the source it names, and
+  the exact quote used as evidence;
+- the **verifier** marks the quote `verbatim` or `not found`. Only verbatim
+  quotes are publishable.
+
+The red row is intentional. It is a negative control: the annotation says the
+vendor policy requires **999 days** of audit-log retention, but that sentence
+does not exist in the source. The verifier rejects it. If that row ever becomes
+publishable, the verifier is broken.
+
+## What happens on a run
+
+1. **Target** — load the vendor memo and the later reference documents.
+2. **Premise** — extract the memo's material facts (retention period, encryption,
+   test frequency, incident window).
+3. **Retrieve** — run BM25 and a deterministic dense arm, then fuse the rankings.
+4. **Annotate** — propose a change with a named source and a contiguous quote.
+5. **Verify** — normalize whitespace and check the quote against that exact
+   source. A missing quote is stored as `no` and cannot be published.
+
+The demo uses deterministic premise and annotation rules so it runs offline and
+without an API key. The verifier is the part that matters; an LLM can replace
+the proposer without changing the verifier.
+
 ## What the demo shows
 
 - **Premise and fact extraction** — find the target’s material claims.
@@ -40,8 +74,17 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync --extra dev
 uv run pytest -q
+
+# Open the review UI
+uv run python -m verified_pipeline.ui
+# http://127.0.0.1:8000
+
+# Or write the Markdown + JSON report from the command line
 uv run python -m verified_pipeline
 ```
+
+Both paths run the same deterministic pipeline. The UI is for looking at the
+evidence and the rejected row; the CLI writes the artifacts for a review file.
 
 The demo writes:
 

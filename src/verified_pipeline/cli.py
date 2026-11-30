@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .corpus import chunk_corpus, load_corpus
 from .engine import Pipeline
-from .models import Annotation
+from .models import Annotation, PipelineResult
 from .report import write_report
 from .retrieval import HybridRetriever
 
@@ -26,7 +26,12 @@ def _negative_control(target_id: str, ref_doc_id: str) -> Annotation:
     )
 
 
-def run(corpus_dir: Path, out_dir: Path, *, negative_control: bool = True) -> tuple[int, int, int]:
+def build_result(corpus_dir: Path, *, negative_control: bool = True) -> PipelineResult:
+    """Run the deterministic demo and return the inspectable result.
+
+    The CLI and the local UI both use this function so they exercise exactly
+    the same premise, retrieval, annotation, and quote-verification path.
+    """
     documents = load_corpus(corpus_dir)
     chunks = chunk_corpus(documents)
     target = next(document for document in documents if document.kind == "target")
@@ -34,7 +39,11 @@ def run(corpus_dir: Path, out_dir: Path, *, negative_control: bool = True) -> tu
         document for document in documents if document.kind == "reference" and "audit logs" in document.text.lower()
     )
     extra = [_negative_control(target.doc_id, reference.doc_id)] if negative_control else None
-    result = Pipeline(documents, retriever=HybridRetriever(chunks)).run(extra_annotations=extra)
+    return Pipeline(documents, retriever=HybridRetriever(chunks)).run(extra_annotations=extra)
+
+
+def run(corpus_dir: Path, out_dir: Path, *, negative_control: bool = True) -> tuple[int, int, int]:
+    result = build_result(corpus_dir, negative_control=negative_control)
     markdown_path, json_path = write_report(result, out_dir)
     print(f"Wrote {markdown_path}")
     print(f"Wrote {json_path}")
