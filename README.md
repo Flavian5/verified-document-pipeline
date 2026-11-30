@@ -51,6 +51,8 @@ reports/demo/result.json
 ```
 
 Open `reports/demo/report.md` first. It is the artifact a reviewer should read.
+A committed copy of the current output is in
+[`examples/demo-report.md`](examples/demo-report.md).
 
 ## Architecture
 
