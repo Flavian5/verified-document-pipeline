@@ -151,10 +151,7 @@ class BM25Index:
             if score > 0:
                 scored.append((score, index))
         scored.sort(key=lambda item: (-item[0], item[1]))
-        return [
-            self._chunks[index].model_copy(update={"score": score})
-            for score, index in scored[: max(1, limit)]
-        ]
+        return [self._chunks[index].model_copy(update={"score": score}) for score, index in scored[: max(1, limit)]]
 
 
 class DenseIndex:
@@ -182,10 +179,7 @@ class DenseIndex:
             if score > 0:
                 scored.append((score, index))
         scored.sort(key=lambda item: (-item[0], item[1]))
-        return [
-            self._chunks[index].model_copy(update={"score": score})
-            for score, index in scored[: max(1, limit)]
-        ]
+        return [self._chunks[index].model_copy(update={"score": score}) for score, index in scored[: max(1, limit)]]
 
 
 class HybridRetriever:
@@ -235,6 +229,5 @@ class HybridRetriever:
                 chunks.setdefault(chunk.chunk_id, chunk)
         ordered = sorted(scores, key=lambda chunk_id: (-scores[chunk_id], chunk_id))
         return [
-            chunks[chunk_id].model_copy(update={"score": scores[chunk_id]})
-            for chunk_id in ordered[: max(1, limit)]
+            chunks[chunk_id].model_copy(update={"score": scores[chunk_id]}) for chunk_id in ordered[: max(1, limit)]
         ]

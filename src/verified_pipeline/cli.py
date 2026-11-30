@@ -31,9 +31,7 @@ def run(corpus_dir: Path, out_dir: Path, *, negative_control: bool = True) -> tu
     chunks = chunk_corpus(documents)
     target = next(document for document in documents if document.kind == "target")
     reference = next(
-        document
-        for document in documents
-        if document.kind == "reference" and "audit logs" in document.text.lower()
+        document for document in documents if document.kind == "reference" and "audit logs" in document.text.lower()
     )
     extra = [_negative_control(target.doc_id, reference.doc_id)] if negative_control else None
     result = Pipeline(documents, retriever=HybridRetriever(chunks)).run(extra_annotations=extra)
