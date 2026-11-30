@@ -22,7 +22,10 @@ data is included.
 - **Premise and fact extraction** — find the target’s material claims.
 - **Two retrieval arms** — BM25 plus a deterministic dense embedder, fused with
   reciprocal rank fusion.
-- **Fact-specific retrieval** — ask for the fact, not just the document theme.
+- **Fact-specific retrieval** — ask for the fact. Exact values use the lexical
+  arm directly; paraphrases use the fused ranking.
+- **Per-document context cap** — one long document cannot crowd out a short
+  amendment.
 - **Source-bound annotation** — every proposed change names a source document
   and carries a contiguous quote.
 - **Deterministic quote verification** — the quote must be present in that

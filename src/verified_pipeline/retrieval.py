@@ -210,6 +210,16 @@ class HybridRetriever:
             doc_ids=doc_ids,
         )
 
+    def search_lexical(
+        self,
+        query: str,
+        *,
+        limit: int = 8,
+        doc_ids: set[str] | None = None,
+    ) -> list[Chunk]:
+        """Exact-value checks should not be diluted by the dense arm."""
+        return self._lexical.search(query, limit=limit, doc_ids=doc_ids)
+
     def search_with_queries(
         self,
         *,
@@ -231,3 +241,17 @@ class HybridRetriever:
         return [
             chunks[chunk_id].model_copy(update={"score": scores[chunk_id]}) for chunk_id in ordered[: max(1, limit)]
         ]
+
+
+def cap_per_document(chunks: list[Chunk], *, per_document: int = 2, limit: int = 8) -> list[Chunk]:
+    """Keep one long document from crowding out a short amendment."""
+    counts: dict[str, int] = {}
+    kept: list[Chunk] = []
+    for chunk in chunks:
+        if counts.get(chunk.doc_id, 0) >= per_document:
+            continue
+        counts[chunk.doc_id] = counts.get(chunk.doc_id, 0) + 1
+        kept.append(chunk)
+        if len(kept) >= limit:
+            break
+    return kept

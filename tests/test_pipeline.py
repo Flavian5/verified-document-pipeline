@@ -118,6 +118,17 @@ def test_report_contains_publish_and_reject_language(documents, retriever):
     assert "A claim is publishable only when its quote is found verbatim" in report
 
 
+def test_cap_per_document_keeps_the_context_balanced():
+    from verified_pipeline.models import Chunk
+    from verified_pipeline.retrieval import cap_per_document
+
+    chunks = [Chunk(chunk_id=f"a:{index}", doc_id="a", title="A", section="S", text="x") for index in range(5)] + [
+        Chunk(chunk_id="b:0", doc_id="b", title="B", section="S", text="y")
+    ]
+    kept = cap_per_document(chunks, per_document=2, limit=8)
+    assert [chunk.doc_id for chunk in kept] == ["a", "a", "b"]
+
+
 def test_cli_demo_writes_a_rejected_row(tmp_path):
     from verified_pipeline.cli import run
 

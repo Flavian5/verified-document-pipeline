@@ -14,7 +14,7 @@ from typing import Protocol
 
 from .corpus import chunk_corpus
 from .models import Annotation, Chunk, Document, Fact, PipelineResult, Premise
-from .retrieval import HybridRetriever, tokenize
+from .retrieval import HybridRetriever, cap_per_document, tokenize
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 _NUMBER = re.compile(r"\b\d[\d,]*(?:\.\d+)?\s*(?:days?|hours?|months?|years?|%)\b", re.IGNORECASE)
@@ -149,7 +149,9 @@ class RuleBasedAnnotator:
         allowed = set(documents) - {document.doc_id}
         annotations: list[Annotation] = []
         for fact in premise.facts:
-            candidates = retriever.search(fact.query or fact.label, limit=self._per_fact_limit, doc_ids=allowed)
+            lexical = retriever.search_lexical(fact.query or fact.label, limit=self._per_fact_limit, doc_ids=allowed)
+            fused = retriever.search(fact.query or fact.label, limit=self._per_fact_limit, doc_ids=allowed)
+            candidates = list({chunk.chunk_id: chunk for chunk in [*lexical, *fused]}.values())
             chosen = self._choose(candidates, fact)
             if chosen is None:
                 continue
@@ -249,11 +251,15 @@ class Pipeline:
     def run(self, *, extra_annotations: list[Annotation] | None = None) -> PipelineResult:
         premise = self._premise_extractor.extract(self._target)
         allowed = set(self._documents) - {self._target.doc_id}
-        contexts = self._retriever.search_with_queries(
-            lexical_query=premise.lexical_query or premise.text,
-            semantic_query=premise.semantic_query or premise.text,
+        contexts = cap_per_document(
+            self._retriever.search_with_queries(
+                lexical_query=premise.lexical_query or premise.text,
+                semantic_query=premise.semantic_query or premise.text,
+                limit=12,
+                doc_ids=allowed,
+            ),
+            per_document=2,
             limit=8,
-            doc_ids=allowed,
         )
         proposed = self._annotator.annotate(self._target, premise, self._retriever, self._documents)
         if extra_annotations:
