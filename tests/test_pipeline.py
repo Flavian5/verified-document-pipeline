@@ -54,6 +54,34 @@ def test_quote_verifier_rejects_a_fabricated_quote(documents, retriever):
     assert not verified.publishable
 
 
+def test_quote_verifier_rejects_the_wrong_document(documents, retriever):
+    annotation = Annotation(
+        annotation_id="target:false:98",
+        kind="false",
+        claim="Wrong source",
+        doc_id="target-vendor-memo",
+        ref_doc_id="ref-notification-guidance",
+        quote="Vendors must retain audit logs for 365 days.",
+        quote_state="unchecked",
+    )
+    verified = QuoteVerifier().verify(annotation, {doc.doc_id: doc for doc in documents}, retriever)
+    assert verified.quote_state == "no"
+
+
+def test_quote_verifier_accepts_whitespace_variation(documents, retriever):
+    annotation = Annotation(
+        annotation_id="target:false:97",
+        kind="false",
+        claim="Whitespace check",
+        doc_id="target-vendor-memo",
+        ref_doc_id="ref-security-policy-2026",
+        quote="Vendors must retain   audit logs\nfor 365 days.",
+        quote_state="unchecked",
+    )
+    verified = QuoteVerifier().verify(annotation, {doc.doc_id: doc for doc in documents}, retriever)
+    assert verified.quote_state == "verbatim"
+
+
 def test_pipeline_publishes_only_source_bound_quotes(documents, retriever):
     result = Pipeline(documents, retriever=retriever).run()
     assert result.target_id == "target-vendor-memo"
