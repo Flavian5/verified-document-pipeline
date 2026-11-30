@@ -12,14 +12,14 @@ from .report import write_report
 from .retrieval import HybridRetriever
 
 
-def _negative_control() -> Annotation:
+def _negative_control(target_id: str, ref_doc_id: str) -> Annotation:
     """A deliberate false quote, used to show the rejection path."""
     return Annotation(
-        annotation_id="target:false:negative-control",
+        annotation_id=f"{target_id}:false:negative-control",
         kind="false",
         claim="[negative control] audit log retention: target says 180 days; source says 999 days",
-        doc_id="target-vendor-memo",
-        ref_doc_id="ref-security-policy-2026",
+        doc_id=target_id,
+        ref_doc_id=ref_doc_id,
         quote="Vendors must retain audit logs for 999 days.",
         quote_state="unchecked",
         detail="This quote is not in the source and must be rejected.",
@@ -29,9 +29,10 @@ def _negative_control() -> Annotation:
 def run(corpus_dir: Path, out_dir: Path, *, negative_control: bool = True) -> tuple[int, int, int]:
     documents = load_corpus(corpus_dir)
     chunks = chunk_corpus(documents)
-    result = Pipeline(documents, retriever=HybridRetriever(chunks)).run(
-        extra_annotations=[_negative_control()] if negative_control else None
-    )
+    target = next(document for document in documents if document.kind == "target")
+    reference = next(document for document in documents if document.kind == "reference")
+    extra = [_negative_control(target.doc_id, reference.doc_id)] if negative_control else None
+    result = Pipeline(documents, retriever=HybridRetriever(chunks)).run(extra_annotations=extra)
     markdown_path, json_path = write_report(result, out_dir)
     print(f"Wrote {markdown_path}")
     print(f"Wrote {json_path}")

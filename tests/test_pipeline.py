@@ -71,7 +71,11 @@ def test_pipeline_publishes_only_source_bound_quotes(documents, retriever):
 def test_negative_control_is_rejected(documents, retriever):
     from verified_pipeline.cli import _negative_control
 
-    result = Pipeline(documents, retriever=retriever).run(extra_annotations=[_negative_control()])
+    target = next(document for document in documents if document.kind == "target")
+    reference = next(document for document in documents if document.kind == "reference")
+    result = Pipeline(documents, retriever=retriever).run(
+        extra_annotations=[_negative_control(target.doc_id, reference.doc_id)]
+    )
     rejected = result.rejected
     assert len(rejected) == 1
     assert rejected[0].quote_state == "no"
